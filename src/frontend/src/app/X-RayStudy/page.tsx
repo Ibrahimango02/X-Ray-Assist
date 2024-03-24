@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import ReactDOMServer from 'react-dom/server';
 
 import Button from '@/components/buttons/Button';
 import UnderlineLink from '@/components/links/UnderlineLink';
@@ -12,6 +13,8 @@ import SingleTable from '@/app/components/tableSingle';
 import Table from '@/app/components/tableSmall';
 
 import { colsInfo } from '../components/patientColumns';
+
+import { getAPatientsData, getActivePatientId } from '../../../../backend/database/backend';
 
 export default function NewStudyPage() {
   const [loading, setLoading] = useState(true);
@@ -33,8 +36,8 @@ export default function NewStudyPage() {
       Name: 'Jack Mean',
       DOB: '2000-10-30',
       Gender: 'M',
-      Contact: '111-111-111',
-      ReferringP: 'Spencer Smith',
+      Contact: '111-111-1111',
+      ReferringP: 'Dr. Spencer Smith',
       LastVisit: '2023-11-03',
     });
     return info;
@@ -75,11 +78,124 @@ export default function NewStudyPage() {
     alt: 'image 2',
   });
 
+  function getPatientData() {
+    const patientData: any[] = [];
+    const patientDataTable = document.getElementById('patientDataTable');
+    // get patient data from the backend using patientId (new state variable?)
+    getActivePatientId()
+      .then((activePatientId) => {
+        if (activePatientId) {
+          getAPatientsData(activePatientId)
+            .then((pd) => {
+              patientData.push({
+                PatientID: pd.patientID,
+                MRN: pd.mrn,
+                Name: pd.firstName + " " + pd.lastName,
+                DOB: pd.dob,
+                Gender: pd.gender,
+                Contact: pd.contact,
+                ReferringP: pd.refPhys,
+                LastVisit: pd.lastVisit
+              });
+              patientDataTable!.innerHTML = ReactDOMServer.renderToString(<Table data={patientData} columns={colsInfo}></Table>);
+            })
+            .catch((error) => {
+              console.log(error);
+            });
+        }
+      });
+  }   
+
   useEffect(() => {
     //final timeout to reveal error message
     // setTimeout(() => setLoadingError(true), 10000)
     setTimeout(() => setLoading(false), 1000);
   }, []);
+
+  function performStudy() {
+    const resultImagesCarousel = document.getElementById('resultImages');
+    const originalImagesCarousel = document.getElementById('originalImages');
+    const predictions = document.getElementById('predictions');
+
+    let start = Date.now();
+
+    // write and retrieve this value from the database
+    // (e.g. temp variable activePatient in the backend database)
+    let id = 3;
+    // sample ml model results data
+    let StudyResults = {
+      "heatmaps": [
+          "",
+          ""
+      ],
+      "predictions": {
+          "Atelectasis": 0.4432849735021591,
+          "Cardiomegaly": 0.3742854967713356,
+          "Pleural_Thickening": 0.32515817135572433,
+          "Pneumonia": 0.5054616332054138
+      },
+      "report": "Highest priority: further investigation of Pneumonia recommended.\n\nModerate risk of Atelectasis, Pneumonia was found\nLow risk of Cardiomegaly, Pleural_Thickening was found\n",
+      "xrayimgs": [
+          "",
+          ""
+      ]
+  };
+
+    setTimeout(function() {
+      setProccessTime((Date.now() - start) / 1000);
+    }, 1234);
+
+    const resultImages = [];
+    for (let i = 0; i < StudyResults["heatmaps"].length; i++) {
+      resultImages.push({
+        src: "data:image/png;base64," + StudyResults["heatmaps"][i],
+        alt: 'Result Image ' + i
+      });
+    }
+
+    const originalImages = [];
+    for (let i = 0; i < StudyResults["xrayimgs"].length; i++) {
+      originalImages.push({
+        src: "data:image/png;base64," + StudyResults["xrayimgs"][i],
+        alt: 'Original Image ' + i
+      });
+    }
+
+    setpnRisk((StudyResults["predictions"]["Pneumonia"]*100).toFixed(2).toString() + "%");
+    setatRisk((StudyResults["predictions"]["Atelectasis"]*100).toFixed(2).toString() + "%");
+    setcaRisk((StudyResults["predictions"]["Cardiomegaly"]*100).toFixed(2).toString() + "%");
+    setpeRisk((StudyResults["predictions"]["Pleural_Thickening"]*100).toFixed(2).toString() + "%");
+
+    const predData = () => {
+      const items = [];
+      items.push({
+        id: 0,
+        name: 'Pneumonia',
+        risk: (StudyResults["predictions"]["Pneumonia"]*100).toFixed(2).toString() + "%"
+      });
+      items.push({
+        id: 1,
+        name: 'Atelectasis',
+        risk: (StudyResults["predictions"]["Atelectasis"]*100).toFixed(2).toString() + "%"
+      });
+      items.push({
+        id: 2,
+        name: 'Cardiomegaly',
+        risk: (StudyResults["predictions"]["Cardiomegaly"]*100).toFixed(2).toString() + "%"
+      });
+      items.push({
+        id: 3,
+        name: 'Pleural effusion',
+        risk: (StudyResults["predictions"]["Pleural_Thickening"]*100).toFixed(2).toString() + "%"
+      });
+      return items;
+    };
+
+    resultImagesCarousel!.innerHTML = ReactDOMServer.renderToString(<Carousel data={resultImages} />);
+    originalImagesCarousel!.innerHTML = ReactDOMServer.renderToString(<Carousel data={originalImages} />);
+    predictions!.innerHTML = ReactDOMServer.renderToString(<SingleTable data={predData()} columns={cols} />);
+    setNotes(StudyResults["report"]);
+  }
 
   return (
     <>
@@ -124,8 +240,13 @@ export default function NewStudyPage() {
         </header>
         <section>
           <div className='layout relative flex flex-col justify-center gap-5 py-2'>
-            <div className='flex items-center text-center'>
+            <div className='flex items-center text-center' id="patientDataTable">
               <Table data={patientdata()} columns={colsInfo}></Table>
+            </div>
+            <div>
+              <Button onClick={getPatientData} variant='primary' size='base'>
+              Verify Patient
+            </Button>
             </div>
             <div className='flex'>
               <div
@@ -140,12 +261,16 @@ export default function NewStudyPage() {
                 <h4 className='text-indigo-500' style={{ paddingRight: '10%' }}>
                   Result Images
                 </h4>
-                <Carousel data={images} />
+                <div id="resultImages">
+                  <Carousel data={images} />
+                </div>
                 <br></br>
                 <h4 className='text-indigo-500' style={{ paddingRight: '10%' }}>
                   Original Images
                 </h4>
-                <Carousel data={images} />
+                <div id="originalImages">
+                  <Carousel data={images} />
+                </div>
               </div>
               <div
                 className='flex flex-col'
@@ -156,17 +281,22 @@ export default function NewStudyPage() {
                   className='bg-white py-2'
                   style={{ zIndex: 5, height: '100%' }}
                 >
+                  <Button onClick={performStudy} variant='primary' size='base'>
+                    Perform Study
+                  </Button>
                   <h3 className='text-m text-center text-indigo-500'>
                     Pathology Risk
                   </h3>
-                  <SingleTable data={data()} columns={cols} />
+                  <div id="predictions">
+                    <SingleTable data={data()} columns={cols} />
+                  </div>
                   <div className='ps-2'>
                     <p>
                       <b>Processing Time: {processTime} seconds </b>
                     </p>
                     <p className='text-indigo-500'>
                       {' '}
-                      <b>Notes: </b>{' '}
+                      <b>Report Notes: </b>{' '}
                     </p>
                     <p>{notes}</p>
                   </div>
