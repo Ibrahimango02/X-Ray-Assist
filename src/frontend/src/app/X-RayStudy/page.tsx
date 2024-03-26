@@ -18,6 +18,7 @@ import {conductStudy} from './XRayStudyScript'
 
 import { getAPatientsData, getActivePatientId } from '../../../../backend/database/backend';
 
+
 export default function NewStudyPage() {
   const [loading, setLoading] = useState(true);
   const [loadingError, setLoadingError] = useState(false);
@@ -126,26 +127,14 @@ export default function NewStudyPage() {
     // (e.g. temp variable activePatient in the backend database)
     let id = 3;
 
-    let test = await conductStudy(8);
-    console.log("post result" + test)
-    // sample ml model results data
-    let StudyResults = {
-      "heatmaps": [
-          "",
-          ""
-      ],
-      "predictions": {
-          "Atelectasis": 0.4432849735021591,
-          "Cardiomegaly": 0.3742854967713356,
-          "Pleural_Thickening": 0.32515817135572433,
-          "Pneumonia": 0.5054616332054138
-      },
-      "report": "Highest priority: further investigation of Pneumonia recommended.\n\nModerate risk of Atelectasis, Pneumonia was found\nLow risk of Cardiomegaly, Pleural_Thickening was found\n",
-      "xrayimgs": [
-          "",
-          ""
-      ]
-  };
+    const response = await conductStudy(8);
+    //console.log("post result: " + response)
+
+    let StudyResults = response;
+    if (!StudyResults) {
+      // if no response from server, put mock response
+      StudyResults = frontMockResponse();
+    }
 
     setTimeout(function() {
       setProccessTime((Date.now() - start) / 1000);
@@ -329,4 +318,30 @@ export default function NewStudyPage() {
       </main>
     </>
   );
+}
+
+function frontMockResponse(){
+  
+  const mockresp = {
+    "heatmaps": [
+        "",
+        "",
+        ""
+    ],
+    "predictions": {
+        "Atelectasis": 0.42520169417063397,
+        "Cardiomegaly": 0.24098130563894907,
+        "Pleural_Thickening": 0.32835570474465686,
+        "Pneumonia": 0.49470852315425873
+    },
+    "report": "Highest priority: further investigation of Pneumonia recommended.\n\nModerate risk of Atelectasis, Pneumonia was found\nLow risk of Cardiomegaly, Pleural_Thickening was found\n(This is a mock response stored in frontend, post request failed or was ignored)",
+    "success": true,
+    "xrayimgs": [
+        "",
+        "",
+        ""
+    ]
+};
+
+  return mockresp
 }
