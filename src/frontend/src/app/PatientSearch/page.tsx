@@ -7,7 +7,7 @@
  */
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ReactDOMServer from 'react-dom/server';
 
 import Button from '@/components/buttons/Button';
@@ -16,7 +16,10 @@ import UnderlineLink from '@/components/links/UnderlineLink';
 import { cols } from '@/app/components/patientColumns';
 import Table from '@/app/components/table';
 
-import { getAllPatientData } from '../../../../backend/database/backend';
+import {
+  getAllPatientData,
+  setActivePatientId,
+} from '../../../../backend/database/backend';
 
 export default function SearchPage() {
   const [searchKey, setSearchKey] = useState('');
@@ -30,6 +33,8 @@ export default function SearchPage() {
   const [checkBox, setCheckBox] = useState('Patient ID');
   const [orderType, setOrderType] = useState('Ascending');
   const [checkBox2, setCheckBox2] = useState('Ascending');
+  const selectedPatientId = useRef<string | null>(null);
+  const [studyError, setStudyError] = useState('');
 
   useEffect(() => {
     allPatientData();
@@ -70,7 +75,7 @@ export default function SearchPage() {
         }
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         patientDataTable!.innerHTML = ReactDOMServer.renderToString(
-          <Table data={items} columns={cols} />,
+          <Table data={items} columns={cols} />
         );
       })
       .catch(() => {
@@ -86,8 +91,19 @@ export default function SearchPage() {
   }
 
   function study() {
-    //go to the x-ray study page
-    window.location.href = '/X-RayStudy';
+    // the X-ray study runs on the selected patient, so save it first
+    if (!selectedPatientId.current) {
+      setStudyError('Select a patient first.');
+      return;
+    }
+    setActivePatientId(selectedPatientId.current)
+      .then(() => {
+        // go to the x-ray study page
+        window.location.href = '/X-RayStudy';
+      })
+      .catch(() => {
+        setStudyError('Could not save the selected patient. Try again.');
+      });
   }
 
   function handleInputChange(value: string) {
@@ -108,6 +124,9 @@ export default function SearchPage() {
 
       /* @ts-ignore */
       const tds = Array.from(selectedRow.cells).map((td) => td.textContent);
+      // remember the checked patient's ID (first column); empty rows have none
+      selectedPatientId.current = isChecked && tds[0] ? String(tds[0]) : null;
+      setStudyError('');
       // reset checkboxes, row coloring and disabled state
       document.querySelectorAll(`input[type='checkbox']`).forEach((cb) => {
         /* @ts-ignore */
@@ -116,7 +135,7 @@ export default function SearchPage() {
 
         /* @ts-ignore */
         row.classList[isChecked && row === selectedRow ? `add` : `remove`](
-          'selected',
+          'selected'
         );
       });
       return tds;
@@ -299,6 +318,7 @@ export default function SearchPage() {
               X-ray Study
             </Button>
           </div>
+          {studyError && <p className='text-red-500'>{studyError}</p>}
         </div>
         <div
           style={{
