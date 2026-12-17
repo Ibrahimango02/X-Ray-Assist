@@ -54,8 +54,11 @@ def genheatmap(img, weights="densenet121-res224-all"):
     # making heatmap for each disease
     for i, target in enumerate(diseases):
         # Run model on the image
+        # use the model's own output index for this disease, not the
+        # position in our list
+        target_index = model.pathologies.index(target)
         outputs = model(img)
-        grads = torch.autograd.grad(outputs[:, i], img)[0][0][0]
+        grads = torch.autograd.grad(outputs[:, target_index], img)[0][0][0]
         blurred = skimage.filters.gaussian(
             grads.detach().cpu().numpy() ** 2, sigma=(5, 5), truncate=3.5
         )

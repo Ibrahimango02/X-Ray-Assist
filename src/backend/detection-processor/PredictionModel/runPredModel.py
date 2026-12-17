@@ -10,7 +10,7 @@ diseases = [
     "Atelectasis",
     "Pneumonia",
     "Cardiomegaly",
-    "Pleural_Thickening",
+    "Effusion",  # pleural effusion
 ]
 
 
@@ -18,16 +18,6 @@ diseases = [
 # by default, "all" weights used (all datasets trained in torchxrayvision)
 
 def getprediction(img, weights="densenet121-res224-all"):
-
-    disease_index_dict = dict(
-        zip(
-            diseases,
-            [
-                xrv.datasets.default_pathologies.index(diseases[i])
-                for i in range(len(diseases))
-            ],
-        )
-    )
 
     img = xrv.datasets.normalize(img, 255)
 
@@ -45,6 +35,9 @@ def getprediction(img, weights="densenet121-res224-all"):
 
     img = transform(img)
     model = xrv.models.get_model(weights)
+
+    # look up each disease's position in this model's outputs
+    disease_index_dict = {d: model.pathologies.index(d) for d in diseases}
 
     output = {}
     with torch.no_grad():
