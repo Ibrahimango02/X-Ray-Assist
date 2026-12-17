@@ -16,6 +16,15 @@
     "scans": {
       ".read": "auth.uid !== null",
       ".write": "auth.uid !== null"
+    },
+    // paths used by src/backend/database/database-ops.js
+    "patientsData": {
+      ".read": "auth.uid !== null",
+      ".write": "auth.uid !== null"
+    },
+    "activePatient": {
+      ".read": "auth.uid !== null",
+      ".write": "auth.uid !== null"
     }
   }
 }
