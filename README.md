@@ -135,7 +135,7 @@ These figures are the upstream benchmarks for the pretrained model. This project
 |---|---|
 | Frontend | Next.js 13 (App Router), React 18, TypeScript, Tailwind CSS, TanStack Table |
 | Backend data layer | Firebase Authentication, Firebase Realtime Database, Firebase Cloud Storage (JavaScript SDK v10) |
-| AI service | Python 3.10+, Flask, Flask-CORS, PyTorch 2.1, TorchXRayVision 1.2, torchvision, pydicom, scikit-image, NumPy, Matplotlib, Pillow, Firebase Admin SDK |
+| AI service | Python 3.10–3.11, Flask, Flask-CORS, PyTorch 2.1, TorchXRayVision 1.2, torchvision, pydicom, scikit-image, NumPy, Matplotlib, Pillow, Firebase Admin SDK |
 | Quality | Jest, ESLint, Prettier, TypeScript strict type checking, Husky and commitlint (Conventional Commits) |
 | CI/CD | GitHub Actions (lint, type check, formatting, tests, labeling, issue-to-branch automation, release-please) |
 | Documentation | LaTeX (requirements, design, hazard analysis, V&V) |
@@ -180,23 +180,32 @@ These figures are the upstream benchmarks for the pretrained model. This project
 ### Prerequisites
 
 - Node.js 18 (see `src/frontend/.nvmrc`) and Yarn
-- Python 3.10 or newer
+- Python 3.10 or 3.11 (PyTorch 2.1.1 has no packages for 3.12 or later)
+- The Firebase CLI (`npm install -g firebase-tools`)
 - A Firebase project with Authentication (email/password), the Realtime Database and Cloud Storage enabled
 
 ### 1. Firebase
 
+The code is configured for the original team's Firebase project (`chest-x-ray-ai-f0b4a`). To run your own copy, point it at your own project:
+
 1. Put your Firebase web configuration in `src/backend/database/backend-config.js`.
-2. Deploy the database rules:
+2. Set your storage bucket in `initapp()` in `src/backend/detection-processor/fbinterface.py`.
+3. Select your project and deploy the database rules:
    ```bash
-   cd src/backend && firebase deploy --only database
+   cd src/backend
+   firebase login
+   firebase use --add          # choose your project
+   firebase deploy --only database
    ```
-3. Upload each patient's DICOM files to Cloud Storage under `patient data/p###/`, where `###` is the patient's database ID padded to three digits (for example `patient data/p008/`).
-4. Create a service-account key for the Admin SDK. Place it in `src/backend/detection-processor/` and set its filename in `fbinterface.py`. Never commit this key.
+4. Add patient records. The app has no page for creating patients, so add them in the Firebase console under `patientsData/<id>`, with the fields `mrn`, `firstName`, `lastName`, `dob`, `gender`, `contact`, `refPhys` and `lastVisit`.
+5. Upload each patient's DICOM files to Cloud Storage under `patient data/p###/`, where `###` is the patient's database ID padded to three digits (for example `patient data/p008/`).
+6. Create a service-account key for the Admin SDK. Place it in `src/backend/detection-processor/` and set its filename in `fbinterface.py`. Never commit this key.
 
 ### 2. Diagnosis service
 
 ```bash
 cd src/backend/detection-processor
+python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python endpoint.py          # serves http://localhost:5000
 ```
@@ -205,8 +214,11 @@ The model weights are downloaded and cached automatically the first time the ser
 
 ### 3. Web application
 
+The web app imports the Firebase data layer from `src/backend/database`, which has its own packages:
+
 ```bash
-cd src/frontend
+cd src/backend/database && npm install
+cd ../../frontend
 yarn install
 cp .env.example .env.local
 yarn dev                    # serves http://localhost:3000
