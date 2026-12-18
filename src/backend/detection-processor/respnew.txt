@@ -1,0 +1,12 @@
+{
+    "heatmaps": [],
+    "predictions": {
+        "Atelectasis": 0.42520169417063397,
+        "Cardiomegaly": 0.24098130563894907,
+        "Effusion": 0.32835570474465686,
+        "Pneumonia": 0.49470852315425873
+    },
+    "report": "Highest priority: further investigation of Pneumonia recommended.\n\nModerate risk of Atelectasis, Pneumonia was found\nLow risk of Cardiomegaly, Effusion was found\n(This is a mock response sent from backend)",
+    "success": true,
+    "xrayimgs": []
+}

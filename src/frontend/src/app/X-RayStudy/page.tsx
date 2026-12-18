@@ -376,11 +376,8 @@ export default function NewStudyPage() {
 
 function frontMockResponse() {
   const mockresp = {
-    heatmaps: [
-      '',
-      '',
-      '',
-    ],
+    // no sample images: the original ones came from MIMIC-CXR, which can't be shared publicly
+    heatmaps: [],
     predictions: {
       Atelectasis: 0.42520169417063397,
       Cardiomegaly: 0.24098130563894907,
@@ -390,11 +387,7 @@ function frontMockResponse() {
     report:
       'Highest priority: further investigation of Pneumonia recommended.\n\nModerate risk of Atelectasis, Pneumonia was found\nLow risk of Cardiomegaly, Effusion was found\n(This is a mock response stored in frontend, post request failed or was ignored)',
     success: true,
-    xrayimgs: [
-      '',
-      '',
-      '',
-    ],
+    xrayimgs: [],
   };
 
   return mockresp;
