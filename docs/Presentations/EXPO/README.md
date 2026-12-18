@@ -1,6 +1,5 @@
-# EXPO Poster
+# EXPO Materials
 
-The folders for this folder are as follows:  
-`EXPO Poster.pdf` - This file contains the project poster used in the McMaster Capstone EXPO.  
-`EXPO Video.mp4` - This file contains the project video used in the McMaster Capstone EXPO.  
 `EXPO Video.vtt` - This file contains the project video transcript used in the McMaster Capstone EXPO.
+
+The EXPO poster and video are not kept in this repository because they show chest X-rays from MIMIC-CXR, a credentialed dataset that can't be shared publicly.

@@ -42,7 +42,7 @@ The goal is to shorten time-to-read and help prioritize cases. The system suppor
 - **Multi-label disease prediction.** Each image is scored for four conditions. When a patient has several views, the scores are averaged.
 - **Explainability heatmaps.** For each disease, a gradient-based saliency map is smoothed and overlaid on the X-ray, so the clinician can see where the model is "looking".
 - **Automated report summary.** Findings are grouped into high, moderate, low and negligible risk, and the highest-risk condition is flagged for follow-up.
-- **Demo mode.** The model server can return a stored sample response, so the interface can be demonstrated without a GPU or patient data.
+- **Demo mode.** The model server can return a stored sample response (scores and report, no images), so the interface can be demonstrated without a GPU or patient data.
 
 ---
 
@@ -152,7 +152,7 @@ These figures are the upstream benchmarks for the pretrained model. This project
 │   ├── HazardAnalysis/           FMEA, safety and security requirements
 │   ├── Design/                   System design, module guide (MG), module interfaces (MIS)
 │   ├── VnVPlan/  VnVReport/      Verification and validation
-│   ├── Presentations/            EXPO poster and video, final presentation
+│   ├── Presentations/            EXPO video transcript, final presentation
 │   └── Reflection/  projMngmnt/
 ├── refs/                         Reference literature (BibTeX)
 ├── src/
@@ -215,7 +215,7 @@ yarn dev                    # serves http://localhost:3000
 | Variable | Default | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_DIAGNOSIS_API_URL` | `http://localhost:5000` | Address of the diagnosis service |
-| `NEXT_PUBLIC_USE_MOCK_DIAGNOSIS` | `false` | `true` returns the stored sample response instead of running the model, which is useful for UI demos |
+| `NEXT_PUBLIC_USE_MOCK_DIAGNOSIS` | `false` | `true` returns the stored sample response (scores and report, no images) instead of running the model, which is useful for UI demos |
 
 ---
 
@@ -279,7 +279,7 @@ The project followed a documented, requirements-driven lifecycle with Scrum-styl
 | [System Design](docs/Design/SystDesign/SystDes.pdf) | System decomposition and design decisions |
 | [Module Guide](docs/Design/SoftArchitecture/MG.pdf) and [Module Interface Spec](docs/Design/SoftDetailedDes/MIS.pdf) | Module decomposition and interfaces |
 | [V&V Plan](docs/VnVPlan/VnVPlan.pdf) and [V&V Report](docs/VnVReport/VnVReport.pdf) | Test strategy and results |
-| [EXPO Poster](docs/Presentations/EXPO/EXPO%20Poster.pdf) and [Final Presentation](docs/Presentations/FinalPresentation/X-RayAssist.pptx) | Capstone EXPO materials |
+| [Final Presentation](docs/Presentations/FinalPresentation/X-RayAssist.pptx) | Capstone EXPO materials |
 | [Reflection](docs/Reflection/Reflection.pdf) | Team retrospective |
 
 ---
