@@ -7,7 +7,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 //ts comments stop errors that didn't effect compliation or function
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ReactDOMServer from 'react-dom/server';
 
 import Button from '@/components/buttons/Button';
@@ -17,11 +17,13 @@ import Table from '@/app/components/table';
 
 import {
   getAllPatientData,
+  setActivePatientId,
   signOutAUser,
 } from '../../../../backend/database/backend';
 
 export default function MainPage() {
-  // const [patientSelected] = useState(false);
+  const selectedPatientId = useRef<string | null>(null);
+  const [studyError, setStudyError] = useState('');
 
   useEffect(() => {
     allPatientData();
@@ -33,8 +35,19 @@ export default function MainPage() {
   }
 
   function newXrayStudy() {
-    // go to the x-ray study page
-    window.location.href = '/X-RayStudy';
+    // the X-ray study runs on the selected patient, so save it first
+    if (!selectedPatientId.current) {
+      setStudyError('Select a patient first.');
+      return;
+    }
+    setActivePatientId(selectedPatientId.current)
+      .then(() => {
+        // go to the x-ray study page
+        window.location.href = '/X-RayStudy';
+      })
+      .catch(() => {
+        setStudyError('Could not save the selected patient. Try again.');
+      });
   }
 
   if (typeof document !== 'undefined') {
@@ -50,6 +63,9 @@ export default function MainPage() {
 
       /* @ts-ignore */
       const tds = Array.from(selectedRow.cells).map((td) => td.textContent);
+      // remember the checked patient's ID (first column); empty rows have none
+      selectedPatientId.current = isChecked && tds[0] ? String(tds[0]) : null;
+      setStudyError('');
       // reset checkboxes, row coloring and disabled state
       document.querySelectorAll(`input[type='checkbox']`).forEach((cb) => {
         /* @ts-ignore */
@@ -58,7 +74,7 @@ export default function MainPage() {
 
         /* @ts-ignore */
         row.classList[isChecked && row === selectedRow ? `add` : `remove`](
-          'selected',
+          'selected'
         );
       });
       return tds;
@@ -88,7 +104,7 @@ export default function MainPage() {
         }
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         patientDataTable!.innerHTML = ReactDOMServer.renderToString(
-          <Table data={items} columns={cols} />,
+          <Table data={items} columns={cols} />
         );
       })
       .catch(() => {
@@ -201,6 +217,7 @@ export default function MainPage() {
               X-ray Study
             </Button>
           </div>
+          {studyError && <p className='text-red-500'>{studyError}</p>}
           <div className='flex'>
             <Button onClick={onSignOut} variant='primary' size='base'>
               Log Out

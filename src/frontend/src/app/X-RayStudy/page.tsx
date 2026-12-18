@@ -16,7 +16,7 @@ import Loading from '@/app/components/loading';
 import SingleTable from '@/app/components/tableSingle';
 import Table from '@/app/components/tableSmall';
 
-import { conductStudy } from './XRayStudyScript';
+import { conductStudy, USE_MOCK_DIAGNOSIS } from './XRayStudyScript';
 import { colsInfo } from '../components/patientColumns';
 import {
   getActivePatientId,
@@ -26,6 +26,7 @@ import {
 export default function NewStudyPage() {
   const [loading, setLoading] = useState(true);
   const [loadingError, setLoadingError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const [pnRisk, setpnRisk] = useState('0%');
   const [atRisk, setatRisk] = useState('0%');
   const [caRisk, setcaRisk] = useState('0%');
@@ -35,9 +36,24 @@ export default function NewStudyPage() {
 
   //on page load
   useEffect(() => {
-    getPatientData();
-    performStudy();
-    setTimeout(() => setLoading(false), 1500);
+    // the patient chosen on the Main or Patient Search page
+    getActivePatientId()
+      .catch(() => {
+        throw new Error(
+          'No patient selected. Go back and select a patient first.'
+        );
+      })
+      .then((activePatientId) => {
+        getPatientData(activePatientId);
+        return performStudy(activePatientId);
+      })
+      .then(() => setLoading(false))
+      .catch((err) => {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Error loading results'
+        );
+        setLoadingError(true);
+      });
   }, []);
 
   const patientdata = () => {
@@ -90,61 +106,53 @@ export default function NewStudyPage() {
     alt: 'image 2',
   });
 
-  function getPatientData() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function getPatientData(activePatientId: any) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const patientData: any[] = [];
     const patientDataTable = document.getElementById('patientDataTable');
     // get patient data from the backend using patientId
-    getActivePatientId().then((activePatientId) => {
-      if (activePatientId) {
-        getAPatientsData(activePatientId)
-          .then((pd) => {
-            patientData.push({
-              PatientID: pd.patientID,
-              MRN: pd.mrn,
-              Name: pd.firstName + ' ' + pd.lastName,
-              DOB: pd.dob,
-              Gender: pd.gender,
-              Contact: pd.contact,
-              ReferringP: pd.refPhys,
-              LastVisit: pd.lastVisit,
-            });
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            patientDataTable!.innerHTML = ReactDOMServer.renderToString(
-              <Table data={patientData} columns={colsInfo}></Table>,
-            );
-          })
-          .catch(() => {
-            //error
-          });
-      }
-    });
+    getAPatientsData(activePatientId)
+      .then((pd) => {
+        patientData.push({
+          PatientID: pd.patientID,
+          MRN: pd.mrn,
+          Name: pd.firstName + ' ' + pd.lastName,
+          DOB: pd.dob,
+          Gender: pd.gender,
+          Contact: pd.contact,
+          ReferringP: pd.refPhys,
+          LastVisit: pd.lastVisit,
+        });
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        patientDataTable!.innerHTML = ReactDOMServer.renderToString(
+          <Table data={patientData} columns={colsInfo}></Table>
+        );
+      })
+      .catch(() => {
+        //error
+      });
   }
 
-  const performStudy = async () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const performStudy = async (patientId: any) => {
     const resultImagesCarousel = document.getElementById('resultImages');
     const originalImagesCarousel = document.getElementById('originalImages');
     const predictions = document.getElementById('predictions');
 
     const start = Date.now();
 
-    // write and retrieve this value from the database
-    const id = 8;
-
-    const response = await conductStudy(id);
-
-    let StudyResults = response;
-    if (!StudyResults) {
-      // if no response from server, put mock response
-      if (id != 8) {
-        setLoadingError(true);
-      }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let StudyResults: any;
+    try {
+      StudyResults = await conductStudy(patientId);
+    } catch (err) {
+      // in mock mode, fall back to the sample response stored here if the server is down
+      if (!USE_MOCK_DIAGNOSIS) throw err;
       StudyResults = frontMockResponse();
     }
 
-    setTimeout(function () {
-      setProccessTime((Date.now() - start) / 1000);
-    }, 1234);
+    setProccessTime((Date.now() - start) / 1000);
 
     const resultImages = [];
     for (let i = 0; i < StudyResults['heatmaps'].length; i++) {
@@ -164,21 +172,20 @@ export default function NewStudyPage() {
 
     setpnRisk(
       (StudyResults['predictions']['Pneumonia'] * 100).toFixed(2).toString() +
-        '%',
+        '%'
     );
     setatRisk(
       (StudyResults['predictions']['Atelectasis'] * 100).toFixed(2).toString() +
-        '%',
+        '%'
     );
     setcaRisk(
       (StudyResults['predictions']['Cardiomegaly'] * 100)
         .toFixed(2)
-        .toString() + '%',
+        .toString() + '%'
     );
     setpeRisk(
-      (StudyResults['predictions']['Pleural_Thickening'] * 100)
-        .toFixed(2)
-        .toString() + '%',
+      (StudyResults['predictions']['Effusion'] * 100).toFixed(2).toString() +
+        '%'
     );
 
     const predData = () => {
@@ -211,7 +218,7 @@ export default function NewStudyPage() {
         id: 3,
         name: 'Pleural effusion',
         risk:
-          (StudyResults['predictions']['Pleural_Thickening'] * 100)
+          (StudyResults['predictions']['Effusion'] * 100)
             .toFixed(2)
             .toString() + '%',
       });
@@ -220,15 +227,15 @@ export default function NewStudyPage() {
 
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     resultImagesCarousel!.innerHTML = ReactDOMServer.renderToString(
-      <Carousel data={resultImages} />,
+      <Carousel data={resultImages} />
     );
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     originalImagesCarousel!.innerHTML = ReactDOMServer.renderToString(
-      <Carousel data={originalImages} />,
+      <Carousel data={originalImages} />
     );
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     predictions!.innerHTML = ReactDOMServer.renderToString(
-      <SingleTable data={predData()} columns={cols} />,
+      <SingleTable data={predData()} columns={cols} />
     );
     setNotes(StudyResults['report']);
   };
@@ -253,7 +260,13 @@ export default function NewStudyPage() {
                 zIndex: 99999,
               }}
             >
-              <p>Error loading results</p>
+              <p>
+                {errorMessage || 'Error loading results'}
+                <br></br>
+                <UnderlineLink href='/Main' className='text-indigo-500'>
+                  Back to Main
+                </UnderlineLink>
+              </p>
             </div>
           )}
           <Loading />
@@ -371,11 +384,11 @@ function frontMockResponse() {
     predictions: {
       Atelectasis: 0.42520169417063397,
       Cardiomegaly: 0.24098130563894907,
-      Pleural_Thickening: 0.32835570474465686,
+      Effusion: 0.32835570474465686,
       Pneumonia: 0.49470852315425873,
     },
     report:
-      'Highest priority: further investigation of Pneumonia recommended.\n\nModerate risk of Atelectasis, Pneumonia was found\nLow risk of Cardiomegaly, Pleural_Thickening was found\n(This is a mock response stored in frontend, post request failed or was ignored)',
+      'Highest priority: further investigation of Pneumonia recommended.\n\nModerate risk of Atelectasis, Pneumonia was found\nLow risk of Cardiomegaly, Effusion was found\n(This is a mock response stored in frontend, post request failed or was ignored)',
     success: true,
     xrayimgs: [
       '',
