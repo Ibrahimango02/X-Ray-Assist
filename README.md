@@ -301,7 +301,7 @@ X-RayAssist was built by **Team 17, MedTech Visionaries**:
 
 | Member | Primary responsibilities |
 |---|---|
-| **Ibrahim Issa** | Computer vision / AI, backend, results generation; co-Scrum Master; requirements and documentation quality |
+| **Ibrahim Issa** | Computer vision / AI, backend, results generation |
 | Allison Cook | Frontend and user interface |
 | Mohaansh Pranjal | Backend and AI model |
 | Nathaniel Hu | Database, authentication and frontend integration |
